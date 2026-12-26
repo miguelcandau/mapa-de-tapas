@@ -1,0 +1,25 @@
+{
+ "name": "Tapómetro",
+ "short_name": "Tapómetro",
+ "description": "Sitios de tapas en Madrid y Sevilla, en el mapa y por barrios.",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#FBEBDD",
+ "theme_color": "#D9601F",
+ "lang": "es",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any maskable"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}
