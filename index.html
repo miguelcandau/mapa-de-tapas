@@ -967,7 +967,11 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 .leaflet-bottom{bottom:calc(var(--tabh) + 26px)}
 
 /* filtros en hoja */
-.phead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
+.phead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px;touch-action:none;-webkit-user-select:none;user-select:none}
+.pheadr{display:flex;align-items:center;gap:10px}
+#filterSheet{cursor:pointer}
+#filterSheet .panel{cursor:auto;padding-top:0}
+#filterSheet .grab{margin:0 auto}
 .phead h2{margin:0}
 #filterSheet .filters{padding:6px 0 16px;gap:18px}
 #filterSheet .frow{flex-direction:column;align-items:stretch;gap:8px}
@@ -1082,7 +1086,8 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 
 <div class="sheet" id="filterSheet" hidden>
   <div class="panel" role="dialog" aria-modal="true" aria-labelledby="filterTitle">
-    <div class="phead"><h2 id="filterTitle">Filtros</h2><button class="linkbtn" id="clearBtn" type="button" hidden>Quitar todos</button></div>
+    <button class="grab" id="filterGrab" type="button" aria-label="Cerrar los filtros"><span></span></button>
+    <div class="phead" id="filterHead"><h2 id="filterTitle">Filtros</h2><div class="pheadr"><button class="linkbtn" id="clearBtn" type="button" hidden>Quitar todos</button><button class="iconbtn" id="filterClose" type="button" aria-label="Cerrar" title="Cerrar"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>
     <section class="filters" aria-label="Filtros">
       <div class="frow"><span class="flabel">Estado</span>
         <div class="seg wide" id="fEstado">
@@ -2183,9 +2188,25 @@ $("quick").addEventListener("click",e=>{
   renderAll();
 });
 $("filtersBtn").addEventListener("click",()=>{$("filterSheet").hidden=false;});
-$("filterGo").addEventListener("click",()=>{$("filterSheet").hidden=true;if(!isWide()&&$("app").dataset.sheet==="peek")setSheet("half");});
-$("filterSheet").addEventListener("mousedown",e=>{if(e.target===$("filterSheet"))$("filterSheet").hidden=true;});
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("filterSheet").hidden)$("filterSheet").hidden=true;});
+$("filterGo").addEventListener("click",()=>{cerrarFiltros();if(!isWide()&&$("app").dataset.sheet==="peek")setSheet("half");});
+const cerrarFiltros=()=>{const pn=$("filterSheet").querySelector(".panel");pn.style.transform="";pn.style.transition="";$("filterSheet").hidden=true;};
+$("filterSheet").addEventListener("click",e=>{if(e.target===$("filterSheet"))cerrarFiltros();});
+$("filterClose").addEventListener("click",cerrarFiltros);
+(function(){
+  const pn=$("filterSheet").querySelector(".panel");let g=null;
+  const down=e=>{if(e.target.closest("#clearBtn,#filterClose"))return;g={id:e.pointerId,y:e.clientY,mov:false,t:Date.now()};};
+  const move=e=>{if(!g||e.pointerId!==g.id)return;const dy=Math.max(0,e.clientY-g.y);
+    if(!g.mov){if(dy<6)return;g.mov=true;pn.style.transition="none";}
+    pn.style.transform="translateY("+dy+"px)";if(e.cancelable)e.preventDefault();};
+  const up=e=>{if(!g||(e.pointerId!=null&&e.pointerId!==g.id))return;const s=g;g=null;
+    if(!s.mov){if(e.target&&e.target.closest&&e.target.closest("#filterGrab"))cerrarFiltros();return;}
+    const dy=e.clientY-s.y;pn.style.transition="transform .22s ease";
+    if(dy>90||(dy>30&&Date.now()-s.t<280)){pn.style.transform="translateY(100%)";setTimeout(cerrarFiltros,200);}
+    else{pn.style.transform="";}};
+  ["filterGrab","filterHead"].forEach(id=>$(id).addEventListener("pointerdown",down));
+  window.addEventListener("pointermove",move,{passive:false});window.addEventListener("pointerup",up);window.addEventListener("pointercancel",up);
+})();
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("filterSheet").hidden)cerrarFiltros();});
 let qT=null;
 $("q").addEventListener("input",()=>{clearTimeout(qT);qT=setTimeout(()=>{F.q=norm($("q").value);if(F.q&&!isWide()&&$("app").dataset.sheet==="peek")setSheet("half");sel=null;renderAll();},140);});
 $("q").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("q").blur();}});
